@@ -446,6 +446,7 @@ public final class VkRt {
     // Stands in for SDL_CreateGPUDeviceWithProperties. Logs to fml-junk-earlystartup.log, deviceCreated repeats it
     public static long createDevice(int props, String driver, boolean storageWrites, LongSupplier plain) {
         if (!RayTracing.requested() || !"vulkan".equalsIgnoreCase(driver) || !arm()) return plain.getAsLong();
+        ScreenWake.wake();
 
         long device;
         try {
