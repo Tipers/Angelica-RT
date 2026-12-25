@@ -40,7 +40,7 @@ int spotTile(bool ask, RtSpots head, ivec3 tile, uint kind, uint way, vec3 corne
             if (now - (last & ~SPOT_MOVES) >= 8u) seen.w[i] = now | last & SPOT_MOVES;
             return int(i);
         }
-        if (any(equal(four, uvec4(0u)))) break;
+        // a free place says nothing about the ones behind it: the engine frees any of them
     }
     for (uint i = bucket; ask && i < bucket + 8u; i++) {
         uint had = atomicCompSwap(RtSpotWords(keys).w[i], 0u, y);

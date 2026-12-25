@@ -225,6 +225,8 @@ vec2 spread(uint i) {
 
 #ifdef SWEEP
 shared uint tiles, spots;
+const uint BUCKET = 8u, FREE = 0xFFFFFFFFu;
+shared uint ages[gl_WorkGroupSize.x]; // pictures since a tile was seen
 
 // The way from a tile to a lamp meets a box. The way is as wide as the tile on one end and as the lamp on the other
 bool crosses(vec3 p, vec3 to, float wide, vec3 size, vec3 lo, vec3 hi) {
@@ -271,6 +273,7 @@ bool changed(vec3 p, vec3 normal, float wide) {
 
 void tile(uint i) {
     Words keys = Words(HEAD.keys), lights = Words(HEAD.lights), seen = Words(HEAD.seen), todo = Words(push.todo);
+    ages[i % gl_WorkGroupSize.x] = FREE;
     if (keys.w[i] == 0u) return;
     uint now = HEAD.picture, age = now - (seen.w[i] & PICTURE);
     uvec4 place = Vec4s(HEAD.places).v[i * 2u], more = Vec4s(HEAD.places).v[i * 2u + 1u];
@@ -279,6 +282,7 @@ void tile(uint i) {
         keys.w[i] = 0u;
         return;
     }
+    ages[i % gl_WorkGroupSize.x] = age;
     atomicAdd(tiles, 1u);
     // what changes while nobody looks is done when somebody does: its light is old by then
     if (age > ON) return;
@@ -313,11 +317,29 @@ void tile(uint i) {
     }
 }
 
+// Each bucket keeps a place for a new tile: the one nobody has seen for longest goes. Else a new place would find no room next to what is left of
+// the one before, not until that is forgotten: 7 tiles in 100 when the table is half full
+void makeRoom(uint first) {
+    uint oldest = ON, which = FREE;
+    for (uint k = first; k < first + BUCKET; k++) {
+        uint age = ages[k % gl_WorkGroupSize.x];
+        if (age == FREE) return;
+        if (age > oldest) {
+            oldest = age;
+            which = k;
+        }
+    }
+    if (which == FREE) return;
+    for (uint k = 0u; k < SPOTS; k++) Words(HEAD.lights).w[which * SPOTS + k] = NONE;
+    Words(HEAD.keys).w[which] = 0u;
+}
+
 void main() {
     if (gl_LocalInvocationID.x == 0u) tiles = spots = 0u;
     barrier();
     tile(gl_GlobalInvocationID.x);
     barrier();
+    if (gl_LocalInvocationID.x % BUCKET == 0u) makeRoom(gl_GlobalInvocationID.x);
     if (gl_LocalInvocationID.x != 0u || tiles == 0u) return;
     atomicAdd(Words(push.todo).w[T_TILES], tiles);
     atomicAdd(Words(push.todo).w[T_SEEN], spots);
@@ -555,6 +577,8 @@ void main() {
     // when they are too many each gets its turn
     else if (number < fresh + changed) spot = todo.w[LISTS + (number - fresh + HEAD.picture * changed) % min(todo.w[T_CHANGED], LIST)];
     else spot = todo.w[LISTS + LIST + number - fresh - changed];
+    // asked for, and then its tile had to go: the light would be there for the next one
+    if (Words(HEAD.keys).w[spot / SPOTS] == 0u) return;
     uvec4 place = Vec4s(HEAD.places).v[spot / SPOTS * 2u];
     vec3 normal = uintBitsToFloat(Vec4s(HEAD.places).v[spot / SPOTS * 2u + 1u].xyz);
     uint a = place.w & 3u, u = a == 0u ? 2u : 0u, v = a == 1u ? 2u : 1u;
