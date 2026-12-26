@@ -2,6 +2,7 @@ package com.gtnewhorizons.angelica.glsm;
 
 import com.gtnewhorizon.gtnhlib.bytebuf.MemoryUtilities;
 import com.gtnewhorizons.angelica.glsm.ffp.FfpExtendedAttribs;
+import com.gtnewhorizons.angelica.glsm.ffp.RecentUploads;
 import it.unimi.dsi.fastutil.ints.Int2IntMap;
 import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
 import org.lwjgl.opengl.AMDPinnedMemory;
@@ -79,6 +80,7 @@ public final class GLSMBuffers {
         if (buffer == 0) return;
         bufferDeletes++;
         ProvokingVertexEmulation.onDelete(buffer);
+        RecentUploads.forget(buffer);
         final boolean locked = acquireDrawLock();
         try {
             FfpExtendedAttribs.onDeleteBuffer(glCtx, buffer);
@@ -277,6 +279,7 @@ public final class GLSMBuffers {
         rejectExitCapture();
         final boolean locked = acquireDrawLock();
         try {
+            RecentUploads.forget(buffer);
             if (!FfpExtendedAttribs.isEmpty()) FfpExtendedAttribs.onBufferRespecified(glCtx, buffer);
         } finally {
             if (locked) releaseDrawLock();
@@ -288,11 +291,13 @@ public final class GLSMBuffers {
     }
 
     private static void wrote(int target, long offset, long src, long size) {
+        if (target == GL15.GL_ARRAY_BUFFER) RecentUploads.wrote(ctx().boundVBO, offset, src, size);
         if (!ProvokingVertexEmulation.ENABLED) return;
         ProvokingVertexEmulation.onWrite(bufferForTarget(ctx(), target), offset, src, size);
     }
 
     private static void respecified(int target, long src, long size) {
+        if (target == GL15.GL_ARRAY_BUFFER) RecentUploads.wrote(ctx().boundVBO, 0L, src, size);
         if (!ProvokingVertexEmulation.ENABLED) return;
         ProvokingVertexEmulation.onRespecify(bufferForTarget(ctx(), target), target, src, size);
     }
@@ -337,6 +342,7 @@ public final class GLSMBuffers {
         final boolean locked = acquireDrawLock();
         try {
             writeMappedBuffers.add(buffer);
+            RecentUploads.forget(buffer);
             if (!FfpExtendedAttribs.isEmpty()) FfpExtendedAttribs.onBufferRespecified(glCtx, buffer);
         } finally {
             if (locked) releaseDrawLock();
@@ -349,6 +355,7 @@ public final class GLSMBuffers {
         if (buffer == 0) return;
         final boolean locked = acquireDrawLock();
         try {
+            RecentUploads.forget(buffer);
             if (writeMappedBuffers.remove(buffer) && !FfpExtendedAttribs.isEmpty()) FfpExtendedAttribs.onBufferRespecified(glCtx, buffer);
         } finally {
             if (locked) releaseDrawLock();
@@ -367,6 +374,7 @@ public final class GLSMBuffers {
     private static void markPersistentlyMapped(int target) {
         final GLContextState glCtx = ctx();
         ProvokingVertexEmulation.onGpuWritable(bufferForTarget(glCtx, target));
+        RecentUploads.forget(bufferForTarget(glCtx, target));
         final boolean locked = acquireDrawLock();
         try {
             FfpExtendedAttribs.markPersistent(glCtx, bufferForTarget(glCtx, target));
@@ -772,6 +780,7 @@ public final class GLSMBuffers {
             trackBufferBinding(glCtx, target, buffer);
             trackIndexedBufferBinding(glCtx, target, index, buffer, 0L, 0L);
             ProvokingVertexEmulation.onIndexedBind(target, buffer);
+            if (target != GL31.GL_UNIFORM_BUFFER) RecentUploads.forget(buffer);
         } finally {
             if (locked) releaseDrawLock();
         }
@@ -800,6 +809,7 @@ public final class GLSMBuffers {
             trackBufferBinding(glCtx, target, buffer);
             trackIndexedBufferBinding(glCtx, target, index, buffer, offset, size);
             ProvokingVertexEmulation.onIndexedBind(target, buffer);
+            if (target != GL31.GL_UNIFORM_BUFFER) RecentUploads.forget(buffer);
         } finally {
             if (locked) releaseDrawLock();
         }

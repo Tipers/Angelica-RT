@@ -78,6 +78,8 @@ public abstract class RenderBackend {
     public int primitiveSupport() { return PrimitiveSupport.ALL; }
     /** The only convention the backend draws with, or 0: nonzero requires CPU-readable write mappings and the named buffer ops. */
     public int fixedProvokingVertex() { return 0; }
+    /** getBufferSubData waits until the card has drawn all that was sent so far, so what is needed again is better kept. */
+    public boolean bufferReadsWait() { return false; }
     public boolean programHasFlatFragmentInputs(int program) { return false; }
 
     public boolean framebufferCompletenessIsMeaningful() { return true; }

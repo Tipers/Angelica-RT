@@ -1137,6 +1137,10 @@ public class SDLGPURenderBackend extends GpuRenderBackend {
         // Legitimate no-op: GL_FIXED_ONLY is the GL default read clamp and SDL GPU has no other.
     }
 
+    @Override public boolean bufferReadsWait() {
+        return VkRt.active();
+    }
+
     @Override public int fixedProvokingVertex() {
         return GL32.GL_FIRST_VERTEX_CONVENTION;
     }

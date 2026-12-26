@@ -1147,6 +1147,7 @@ public final class GLSMTextures {
     }
     private static void cacheTexBuffer(int target, int internalFormat, int buffer) {
         ProvokingVertexEmulation.onGpuWritable(buffer);
+        com.gtnewhorizons.angelica.glsm.ffp.RecentUploads.forget(buffer);
         final int texture = target == GL31.GL_TEXTURE_BUFFER ? getBoundBufferTexture() : 0;
         if (texture != 0) TextureInfoCache.INSTANCE.onTexBuffer(texture, internalFormat, buffer);
     }
@@ -1691,6 +1692,7 @@ public final class GLSMTextures {
         rejectExitCapture();
         RENDER_BACKEND.getTexImage(target, level, format, type, pixels);
         if (ProvokingVertexEmulation.ENABLED) ProvokingVertexEmulation.onWrite(ctx().boundPixelPackBuffer);
+        com.gtnewhorizons.angelica.glsm.ffp.RecentUploads.forget(ctx().boundPixelPackBuffer);
     }
 
     public static IntegerStateStack getActiveTextureUnitStack() {

@@ -78,7 +78,10 @@ public final class FfpExtendedAttribs {
     private static final IntSet persistentSources = new IntOpenHashSet();
     private static int frame;
 
-    public static void endFrame() { frame++; }
+    public static void endFrame() {
+        frame++;
+        RecentUploads.endFrame();
+    }
 
     public static boolean isEmpty() {
         return cache.isEmpty() && eboPatternCache.isEmpty();
@@ -102,7 +105,7 @@ public final class FfpExtendedAttribs {
         return a == null || !a.enabled || a.genericPointer || a.vboId == 0 || a.size < 2;
     }
 
-    private static boolean isStreaming(int vboId) {
+    static boolean isStreaming(int vboId) {
         if (vboId == 0 || !streamingSources.contains(vboId)) return false;
         if (persistentSources.contains(vboId)) return true;
         if (frame - respecFrames.get(vboId) > STREAM_EXPIRE_FRAMES) {
@@ -458,6 +461,7 @@ public final class FfpExtendedAttribs {
         final int bytes = (count - 1) * stride + elementBytes;
         final ByteBuffer dst = memAlloc(bytes).order(ByteOrder.nativeOrder());
         dst.position(0).limit(bytes);
+        if (RecentUploads.read(a.vboId, a.offset + (long) first * stride, dst)) return dst;
         final int savedVBO = GLSMBuffers.getBoundVBO();
         GLSMBuffers.glBindBuffer(GL15.GL_ARRAY_BUFFER, a.vboId);
         RENDER_BACKEND.getBufferSubData(GL15.GL_ARRAY_BUFFER, a.offset + (long) first * stride, dst);

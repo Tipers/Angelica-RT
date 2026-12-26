@@ -9,6 +9,7 @@ import com.gtnewhorizons.angelica.glsm.GLSMDraws;
 import com.gtnewhorizons.angelica.glsm.GLSMPrograms;
 import com.gtnewhorizons.angelica.glsm.GLSMTextureLifetime;
 import com.gtnewhorizons.angelica.glsm.GLSMTextures;
+import com.gtnewhorizons.angelica.glsm.ffp.RecentUploads;
 import com.gtnewhorizons.angelica.glsm.ffp.ShaderManager;
 import com.gtnewhorizons.angelica.glsm.profiling.Tracy;
 import com.gtnewhorizons.angelica.glsm.profiling.TracyBackend;
@@ -90,6 +91,7 @@ public final class TracyFramePlots {
     private static final PlotDelta P_FFP_VARIANT_SWITCHES = new PlotDelta("ffp.variantSwitches");
 
     private static final PlotDelta P_TESR_REBAKES = new PlotDelta("tesr.rebakes");
+    private static final PlotDelta P_EXT_KEPT = new PlotDelta("ffp.vertexReadsKept"), P_EXT_WAITED = new PlotDelta("ffp.vertexReadsWaited");
     private static final PlotDelta P_TESR_RETAINED_DRAWS = new PlotDelta("tesr.retainedDraws");
     private static final PlotDelta P_TESR_INSTANCED_DRAWS = new PlotDelta("tesr.instancedDraws");
     private static final PlotDelta P_TESR_INSTANCED_INSTANCES = new PlotDelta("tesr.instancedInstances");
@@ -251,6 +253,8 @@ public final class TracyFramePlots {
         final ModelPartBatcher batcher = ModelPartBatcher.INSTANCE;
 
         P_TESR_REBAKES.plot(tesr.statRebakes());
+        P_EXT_KEPT.plot(RecentUploads.served);
+        P_EXT_WAITED.plot(RecentUploads.missed);
         P_TESR_RETAINED_DRAWS.plot(tesr.statRetainedDraws());
         P_TESR_INSTANCED_DRAWS.plot(tesr.statInstancedDraws() + batcher.statInstancedDraws());
         P_TESR_INSTANCED_INSTANCES.plot(tesr.statInstancedInstances() + batcher.statInstancedInstances());
