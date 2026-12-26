@@ -27,6 +27,7 @@ import com.gtnewhorizons.angelica.mixins.interfaces.GuiIngameForgeAccessor;
 import com.gtnewhorizons.angelica.mixins.interfaces.RenderGameOverlayEventAccessor;
 import com.gtnewhorizons.angelica.render.PanoramaRenderer;
 import com.kentington.thaumichorizons.common.ThaumicHorizons;
+import com.gtnewhorizons.angelica.sdlgpu.SDLGPUGate;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiIngame;
 import net.minecraft.client.gui.ScaledResolution;
@@ -116,7 +117,9 @@ public class HUDCaching {
     }
 
     private static void initComposite() {
-        compositeProgram = PanoramaRenderer.loadProgram("angelica:hud_composite", "angelica:panorama_blur", "angelica:hud_composite", ctx -> ctx);
+        // The sparse one leaves out pixels the HUD didn't touch. They would blend nothing and write the depth that is already there
+        final String fragment = SDLGPUGate.rayTracing().active() ? "angelica:hud_composite_sparse" : "angelica:hud_composite";
+        compositeProgram = PanoramaRenderer.loadProgram(fragment, "angelica:panorama_blur", fragment, ctx -> ctx);
         compositeProgram.bind();
         GLSMPrograms.glUniform1i(GLSMPrograms.glGetUniformLocation(compositeProgram.handle(), "u_Depth"), 1);
         compositeProgram.unbind();
@@ -137,6 +140,8 @@ public class HUDCaching {
             GLSMBlend.glColorMask(true, true, true, true);
             GLSMRasterizer.disableCull();
             GLSMRasterizer.disableScissorTest();
+            // What was drawn before this (crosshairs, vignette) must not leave its depth where the HUD is empty
+            if (SDLGPUGate.rayTracing().active()) GLSMFramebuffer.glClear(GL11.GL_DEPTH_BUFFER_BIT);
             GLSMTextures.glActiveTexture(GL13.GL_TEXTURE1);
             GLSMTextures.glBindTexture(GL11.GL_TEXTURE_2D, framebuffer.depthAttachment);
             GLSMTextures.glActiveTexture(GL13.GL_TEXTURE0);
